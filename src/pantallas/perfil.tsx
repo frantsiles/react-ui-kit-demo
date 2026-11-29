@@ -1,6 +1,5 @@
 import {
   Avatar,
-  Badge,
   Button,
   Card,
   CardBody,
@@ -14,6 +13,7 @@ import {
   Input,
   ListBoxItem,
   Multiselect,
+  ProgressBar,
   Radio,
   RadioGroup,
   Select,
@@ -24,7 +24,6 @@ import {
 } from '@frantsiles/components';
 import { useMemo, useState, type FormEvent } from 'react';
 import { esperar, provinciasCR } from '../demo/datos';
-import { Faltante } from '../demo/faltante';
 import { Pagina } from '../demo/pagina';
 
 const maxBio = 280;
@@ -65,14 +64,15 @@ export function Perfil() {
               title="Datos públicos"
               headingLevel={2}
               description="Lo que ven las demás personas de tu equipo."
-              actions={
-                <Badge tone={porcentaje === 100 ? 'success' : 'warning'}>
-                  Perfil completo al {porcentaje} %
-                </Badge>
-              }
             />
             <CardBody>
               <Stack gap="lg">
+                <ProgressBar
+                  label="Perfil completo"
+                  value={porcentaje}
+                  tone={porcentaje === 100 ? 'success' : 'primary'}
+                  description={porcentaje === 100 ? 'Tu perfil está completo.' : 'Agrega una foto y tus idiomas para completarlo.'}
+                />
                 <Inline gap="lg" align="center">
                   <Avatar name={nombre || 'Sin nombre'} size="lg" {...(fotoUrl ? { src: fotoUrl } : {})} />
                   <Field
@@ -170,7 +170,6 @@ export function Perfil() {
           </Card>
         </Stack>
       </form>
-      <Faltante id="progressBar" />
     </Pagina>
   );
 }

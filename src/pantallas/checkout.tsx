@@ -10,7 +10,9 @@ import {
   Grid,
   Heading,
   Input,
+  InputGroup,
   NativeSelect,
+  NumberInput,
   Radio,
   RadioGroup,
   Stack,
@@ -31,7 +33,6 @@ import {
 import { IconArrowLeft, IconArrowRight } from '@frantsiles/icons';
 import { useRef, useState } from 'react';
 import { colones, esperar, fecha, productos, provinciasCR } from '../demo/datos';
-import { Faltante } from '../demo/faltante';
 import { ResumenErrores, type Errores } from '../demo/formulario';
 import { Pagina } from '../demo/pagina';
 
@@ -51,6 +52,7 @@ const etiquetas: Record<string, string> = {
   titular: 'Titular de la tarjeta',
   tarjeta: 'Número de tarjeta',
   vence: 'Vencimiento',
+  sinpe: 'Teléfono de SINPE Móvil',
 };
 
 /** Fecha ISO de hoy más `dias`. */
@@ -68,6 +70,7 @@ export function Checkout() {
   const [provincia, setProvincia] = useState('');
   const [entrega, setEntrega] = useState<string | null>(null);
   const [pago, setPago] = useState('tarjeta');
+  const [sinpe, setSinpe] = useState('');
   const [tarjeta, setTarjeta] = useState({ titular: '', numero: '', vence: '' });
   const [pagando, setPagando] = useState(false);
   const [pedido, setPedido] = useState<string | null>(null);
@@ -88,6 +91,9 @@ export function Checkout() {
       if (!tarjeta.titular.trim()) nuevos['titular'] = 'Escribe el nombre como aparece en la tarjeta';
       if (tarjeta.numero.replace(/\s/g, '').length < 15) nuevos['tarjeta'] = 'Escribe los 15 o 16 dígitos de la tarjeta';
       if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(tarjeta.vence)) nuevos['vence'] = 'Escribe el vencimiento como MM/AA';
+    }
+    if (indice === 2 && pago === 'sinpe' && sinpe.replace(/\D/g, '').length !== 8) {
+      nuevos['sinpe'] = 'Escribe los 8 dígitos del teléfono';
     }
     return nuevos;
   }
@@ -172,19 +178,15 @@ export function Checkout() {
                         <TableRowHeader>{p.nombre}</TableRowHeader>
                         <TableCell align="end">{colones(p.precio)}</TableCell>
                         <TableCell>
-                          <Input
-                            type="number"
-                            inputMode="numeric"
+                          <NumberInput
                             min={0}
                             max={p.stock}
                             size="sm"
-                            className="w-24"
+                            className="w-32"
                             aria-label={`Cantidad de ${p.nombre}`}
                             value={cantidades[p.id] ?? 0}
                             disabled={p.stock === 0}
-                            onChange={(event) =>
-                              setCantidades((c) => ({ ...c, [p.id]: Math.max(0, Math.min(p.stock, Number(event.target.value))) }))
-                            }
+                            onChange={(valor) => setCantidades((c) => ({ ...c, [p.id]: valor ?? 0 }))}
                           />
                         </TableCell>
                         <TableCell align="end">
@@ -200,7 +202,6 @@ export function Checkout() {
                     </TableRow>
                   </TableFooter>
                 </Table>
-                <Faltante id="numberInput" />
               </Stack>
             )}
 
@@ -261,12 +262,16 @@ export function Checkout() {
                       </Field>
                     </Grid>
                   </>
+                ) : pago === 'sinpe' ? (
+                  <Field label={etiquetas['sinpe']} id="sinpe" required error={errores['sinpe']}
+                    description="Te enviamos la solicitud de pago a este número.">
+                    <InputGroup start="+506">
+                      <Input value={sinpe} onChange={(e) => setSinpe(e.target.value)} type="tel" inputMode="tel" autoComplete="tel-national" />
+                    </InputGroup>
+                  </Field>
                 ) : (
-                  <Text>
-                    Al confirmar te mostraremos los datos para pagar por {pago === 'sinpe' ? 'SINPE Móvil' : 'transferencia'}.
-                  </Text>
+                  <Text>Al confirmar te mostraremos los datos para pagar por transferencia.</Text>
                 )}
-                <Faltante id="inputGroup" />
               </Stack>
             )}
 
@@ -319,7 +324,6 @@ export function Checkout() {
           )}
         </CardFooter>
       </Card>
-      <Faltante id="errorSummary" />
     </Pagina>
   );
 }

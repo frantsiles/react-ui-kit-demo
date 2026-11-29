@@ -1,5 +1,4 @@
 import { Badge, Card, CardBody, CardHeader, Grid, Link, Stack, Text } from '@frantsiles/components';
-import { Faltante } from '../demo/faltante';
 import { faltantes } from '../demo/faltantes';
 import { Pagina } from '../demo/pagina';
 import { to } from '../demo/router';
@@ -48,7 +47,6 @@ export function Inicio() {
         Cambia el tema y el idioma en «Preferencias», arriba: toda la demo cambia con ellos.
         Todo funciona con teclado y lector de pantalla.
       </Text>
-      <Faltante id="iconos" />
       <Grid minItemWidth="18rem" gap="lg">
         {secciones.map((seccion) => (
           <Card key={seccion.titulo} as="section">
@@ -68,11 +66,15 @@ export function Inicio() {
           <CardHeader
             title="Componentes faltantes"
             headingLevel={2}
-            description="Lo que estas pantallas necesitaron y el kit todavía no tiene."
-            actions={<Badge tone="warning" srText="componentes">{cantidadFaltantes}</Badge>}
+            description={
+              cantidadFaltantes === 0
+                ? 'Hoy no falta ninguno: el kit cubre todo lo que estas pantallas necesitaron.'
+                : 'Lo que estas pantallas necesitaron y el kit todavía no tiene.'
+            }
+            actions={<Badge tone={cantidadFaltantes === 0 ? 'success' : 'warning'} srText="componentes">{cantidadFaltantes}</Badge>}
           />
           <CardBody>
-            <Link href={to('/faltantes')}>Ver la lista y las alternativas</Link>
+            <Link href={to('/faltantes')}>Ver la lista y los ya incorporados</Link>
           </CardBody>
         </Card>
       </Grid>

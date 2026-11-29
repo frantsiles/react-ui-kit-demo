@@ -19,7 +19,7 @@ Sirven para probar el kit como lo usaría cualquier app y para encontrar qué co
 | Ficha de cliente | Pestañas, edición en `Drawer`, historial, `Tree` de archivos y subida de documentos |
 | Inicio de sesión y recuperar contraseña | Pantallas sin esqueleto, error de credenciales, código de un solo uso |
 | Estados de pantalla | Cargando, con datos, vacío, error y sin permisos; avisos, toasts, tooltip y popover |
-| **Componentes faltantes** | Lo que el kit no tiene todavía, con prioridad, alternativa usada y dónde aparece |
+| **Componentes faltantes** | Lo que el kit no tiene todavía (hoy, nada) y lo que ya se incorporó, con dónde se usa |
 
 Tema (claro, oscuro, alto contraste) e idioma de los componentes (español, inglés) se cambian
 en «Preferencias», arriba.
@@ -32,7 +32,10 @@ pantalla muestra con un aviso los que le hicieron falta. Al agregar un component
 
 1. Sube la versión de `@frantsiles/*` en `package.json`.
 2. Reemplaza la alternativa por el componente nuevo.
-3. Quita su entrada de `faltantes.ts`.
+3. Pasa su entrada de `faltantes` a `incorporados` en `faltantes.ts`, con las pantallas donde se usa.
+
+Desde `0.1.0-beta.2` la lista está vacía: el kit incorporó los 15 faltantes (la Fase 8 de su
+ROADMAP) y la demo los usa.
 
 ## Desarrollo
 

@@ -11,7 +11,6 @@ import {
   Divider,
   Field,
   Grid,
-  Input,
   PasswordInput,
   Radio,
   RadioGroup,
@@ -22,12 +21,12 @@ import {
   TabPanel,
   Tabs,
   Text,
+  TimeField,
   toast,
 } from '@frantsiles/components';
 import { IconLock, IconMail, IconUser } from '@frantsiles/icons';
 import { useEffect, useState } from 'react';
 import { esperar } from '../demo/datos';
-import { Faltante } from '../demo/faltante';
 import { Pagina } from '../demo/pagina';
 import { usePreferencias, type Tema } from '../demo/preferencias';
 
@@ -102,14 +101,13 @@ export function Ajustes() {
                 {silencio && (
                   <Grid columns={{ base: 1, sm: 2 }} gap="md">
                     <Field label="Desde">
-                      <Input type="time" defaultValue="20:00" />
+                      <TimeField defaultValue="20:00" />
                     </Field>
                     <Field label="Hasta">
-                      <Input type="time" defaultValue="07:00" />
+                      <TimeField defaultValue="07:00" />
                     </Field>
                   </Grid>
                 )}
-                <Faltante id="timeField" />
               </Stack>
             </CardBody>
           </Card>

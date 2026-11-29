@@ -5,6 +5,8 @@ import {
   Card,
   CardBody,
   CardHeader,
+  DescriptionList,
+  DescriptionListItem,
   DialogBody,
   DialogFooter,
   DialogTrigger,
@@ -19,6 +21,7 @@ import {
   MenuItem,
   MenuSeparator,
   MenuTrigger,
+  Meter,
   Select,
   Stack,
   Tab,
@@ -32,15 +35,15 @@ import {
   TabList,
   TabPanel,
   Tabs,
-  Text,
+  Timeline,
+  TimelineItem,
   Tree,
   TreeItem,
   toast,
 } from '@frantsiles/components';
-import { IconChevronDown, IconFile, IconFolder, IconPencil } from '@frantsiles/icons';
+import { IconChevronDown, IconFile, IconFolder, IconMail, IconPencil, IconTriangleAlert } from '@frantsiles/icons';
 import { useState, type FormEvent } from 'react';
 import { clientes, colones, estadoCliente, fecha, type Cliente as DatosCliente } from '../demo/datos';
-import { Faltante } from '../demo/faltante';
 import { Pagina } from '../demo/pagina';
 import { navigate } from '../demo/router';
 import { NoEncontrada } from './no-encontrada';
@@ -53,11 +56,19 @@ const facturas = [
 ];
 
 const actividad = [
-  { quien: 'Ana Rojas', que: 'cambió el plan a Pro', cuando: 'hace 2 horas', tipo: 'Cambio' },
-  { quien: 'Sistema', que: 'envió la factura F-2041', cuando: 'hace 27 días', tipo: 'Factura' },
-  { quien: 'Luis Mora', que: 'agregó una nota: "Prefiere contacto por correo"', cuando: 'hace 1 mes', tipo: 'Nota' },
-  { quien: 'Sistema', que: 'marcó la factura F-1930 como vencida', cuando: 'hace 2 meses', tipo: 'Alerta' },
-];
+  { quien: 'Ana Rojas', que: 'cambió el plan a Pro', cuando: 'hace 2 horas', tipo: 'cambio' },
+  { quien: 'Sistema', que: 'envió la factura F-2041', cuando: 'hace 27 días', tipo: 'factura' },
+  { quien: 'Luis Mora', que: 'agregó una nota', detalle: 'Prefiere contacto por correo.', cuando: 'hace 1 mes', tipo: 'nota' },
+  { quien: 'Sistema', que: 'marcó la factura F-1930 como vencida', cuando: 'hace 2 meses', tipo: 'alerta' },
+] as const;
+
+/** Ícono y color de cada tipo de evento: decorativos, el texto ya lo dice. */
+const tipoEvento = {
+  cambio: { icono: <IconPencil />, tono: 'primary' },
+  factura: { icono: <IconMail />, tono: 'neutral' },
+  nota: { icono: <IconFile />, tono: 'neutral' },
+  alerta: { icono: <IconTriangleAlert />, tono: 'warning' },
+} as const;
 
 export function Cliente({ id }: { id: string }) {
   const original = clientes.find((c) => c.id === id);
@@ -107,22 +118,14 @@ export function Cliente({ id }: { id: string }) {
             <Card>
               <CardHeader title="Datos de contacto" headingLevel={2} />
               <CardBody>
-                <dl className="grid gap-ui-md @ui-sm:grid-cols-2">
-                  {[
-                    ['Correo', cliente.correo],
-                    ['Teléfono', cliente.telefono],
-                    ['Provincia', cliente.provincia],
-                    ['Saldo pendiente', colones(cliente.saldo)],
-                  ].map(([termino, valor]) => (
-                    <div key={termino}>
-                      <dt className="text-ui-caption text-ui-fg-muted">{termino}</dt>
-                      <dd className="text-ui-body font-ui-medium">{valor}</dd>
-                    </div>
-                  ))}
-                </dl>
+                <DescriptionList columns={2}>
+                  <DescriptionListItem term="Correo">{cliente.correo}</DescriptionListItem>
+                  <DescriptionListItem term="Teléfono">{cliente.telefono}</DescriptionListItem>
+                  <DescriptionListItem term="Provincia">{cliente.provincia}</DescriptionListItem>
+                  <DescriptionListItem term="Saldo pendiente">{colones(cliente.saldo)}</DescriptionListItem>
+                </DescriptionList>
               </CardBody>
             </Card>
-            <Faltante id="descriptionList" />
           </Stack>
         </TabPanel>
 
@@ -152,25 +155,19 @@ export function Cliente({ id }: { id: string }) {
         </TabPanel>
 
         <TabPanel value="actividad">
-          <Stack gap="lg">
-            <Stack as="ol" gap="md" aria-label="Historial">
-              {actividad.map((evento) => (
-                <li key={evento.que} className="flex gap-ui-md">
-                  <Avatar name={evento.quien} size="sm" decorative />
-                  <Stack gap="xs">
-                    <Text>
-                      <strong>{evento.quien}</strong> {evento.que}
-                    </Text>
-                    <Inline gap="sm" align="center">
-                      <Badge tone={evento.tipo === 'Alerta' ? 'warning' : 'neutral'}>{evento.tipo}</Badge>
-                      <Text as="span" variant="caption" tone="muted">{evento.cuando}</Text>
-                    </Inline>
-                  </Stack>
-                </li>
-              ))}
-            </Stack>
-            <Faltante id="timeline" />
-          </Stack>
+          <Timeline aria-label="Historial">
+            {actividad.map((evento) => (
+              <TimelineItem
+                key={evento.que}
+                title={<><strong>{evento.quien}</strong> {evento.que}</>}
+                time={evento.cuando}
+                icon={tipoEvento[evento.tipo].icono}
+                tone={tipoEvento[evento.tipo].tono}
+              >
+                {'detalle' in evento ? evento.detalle : undefined}
+              </TimelineItem>
+            ))}
+          </Timeline>
         </TabPanel>
 
         <TabPanel value="documentos">
@@ -194,14 +191,16 @@ export function Cliente({ id }: { id: string }) {
             <Card>
               <CardHeader title="Subir documentos" headingLevel={2} />
               <CardBody>
-                <Field label="Documentos" description="PDF o imágenes, hasta 5 archivos de 10 MB.">
-                  <FileUpload multiple maxFiles={5} maxSize={10 * 1024 * 1024} accept=".pdf,image/*"
-                    onChange={(archivos) => archivos.length > 0 && toast({ title: `${archivos.length} archivo(s) listos para subir` })} />
-                </Field>
+                <Stack gap="lg">
+                  <Meter label="Espacio usado" value={3.2} max={5} valueLabel="3,2 de 5 GB" description="El plan Pro incluye 5 GB por cliente." />
+                  <Field label="Documentos" description="PDF o imágenes, hasta 5 archivos de 10 MB.">
+                    <FileUpload multiple maxFiles={5} maxSize={10 * 1024 * 1024} accept=".pdf,image/*"
+                      onChange={(archivos) => archivos.length > 0 && toast({ title: `${archivos.length} archivo(s) listos para subir` })} />
+                  </Field>
+                </Stack>
               </CardBody>
             </Card>
           </Grid>
-          <Faltante id="progressBar" />
         </TabPanel>
       </Tabs>
     </Pagina>
