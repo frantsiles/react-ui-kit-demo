@@ -1,0 +1,29 @@
+{
+  "name": "react-ui-kit-demo",
+  "private": true,
+  "type": "module",
+  "description": "Demo del UI kit @frantsiles: pantallas reales (formularios, panel de datos, detalle, login) armadas solo con los paquetes publicados en npm.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@frantsiles/components": "0.1.0-beta.1",
+    "@frantsiles/core": "0.1.0-beta.1",
+    "@frantsiles/icons": "0.1.0-beta.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "5.2.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
+  }
+}
