@@ -9,17 +9,17 @@ import {
   Field,
   Grid,
   Input,
+  InputGroup,
   ListBoxItem,
+  Meter,
   NativeSelect,
   PasswordInput,
   Stack,
   Switch,
-  Text,
   toast,
 } from '@frantsiles/components';
 import { useState, type FormEvent } from 'react';
 import { esperar, paises } from '../demo/datos';
-import { Faltante } from '../demo/faltante';
 import { correoValido, ResumenErrores, texto, type Errores } from '../demo/formulario';
 import { Pagina } from '../demo/pagina';
 
@@ -34,16 +34,16 @@ const etiquetas: Record<string, string> = {
   terminos: 'Términos',
 };
 
-/** Fortaleza aproximada, solo para mostrar el medidor que falta. */
-function fortaleza(clave: string): { texto: string; tono: 'danger' | 'warning' | 'success' } {
+/** Fortaleza aproximada (0 a 5), para el medidor. */
+function fortaleza(clave: string): { puntos: number; texto: string; tono: 'danger' | 'warning' | 'success' } {
   const puntos =
     (clave.length >= 12 ? 2 : clave.length >= 8 ? 1 : 0) +
     (/[A-Z]/.test(clave) && /[a-z]/.test(clave) ? 1 : 0) +
     (/\d/.test(clave) ? 1 : 0) +
     (/[^A-Za-z0-9]/.test(clave) ? 1 : 0);
-  if (puntos >= 4) return { texto: 'Segura', tono: 'success' };
-  if (puntos >= 2) return { texto: 'Aceptable', tono: 'warning' };
-  return { texto: 'Débil', tono: 'danger' };
+  if (puntos >= 4) return { puntos, texto: 'Segura', tono: 'success' };
+  if (puntos >= 2) return { puntos, texto: 'Aceptable', tono: 'warning' };
+  return { puntos, texto: 'Débil', tono: 'danger' };
 }
 
 const hoy = new Date().toISOString().slice(0, 10);
@@ -54,6 +54,7 @@ export function Registro() {
   const [pais, setPais] = useState<string | null>('CR');
   const [nacimiento, setNacimiento] = useState<string | null>(null);
   const [clave, setClave] = useState('');
+  const [codigo, setCodigo] = useState('+506');
   const [enviando, setEnviando] = useState(false);
   const [listo, setListo] = useState<string | null>(null);
 
@@ -101,10 +102,8 @@ export function Registro() {
     <Pagina
       titulo="Registro"
       descripcion="Validación al enviar, resumen de errores con enlaces, foco en el primer problema y campos con su ayuda."
-     
       ancho="md"
     >
-      <Faltante id="errorSummary" />
       <ResumenErrores errores={errores} etiquetas={etiquetas} intento={intento} />
       <Card>
         <CardBody>
@@ -124,7 +123,7 @@ export function Registro() {
             </Field>
             <Grid columns={{ base: 1, sm: 2 }} gap="md">
               <Field label="Código de país" optional>
-                <NativeSelect name="codigo" defaultValue="+506" autoComplete="tel-country-code">
+                <NativeSelect name="codigo" value={codigo} onChange={(e) => setCodigo(e.target.value)} autoComplete="tel-country-code">
                   <option value="+506">Costa Rica (+506)</option>
                   <option value="+507">Panamá (+507)</option>
                   <option value="+52">México (+52)</option>
@@ -132,10 +131,11 @@ export function Registro() {
                 </NativeSelect>
               </Field>
               <Field label={etiquetas['telefono']} id="telefono" optional error={errores['telefono']}>
-                <Input name="telefono" type="tel" autoComplete="tel-national" inputMode="tel" />
+                <InputGroup start={codigo}>
+                  <Input name="telefono" type="tel" autoComplete="tel-national" inputMode="tel" />
+                </InputGroup>
               </Field>
             </Grid>
-            <Faltante id="inputGroup" />
             <Field label={etiquetas['pais']} id="pais" required error={errores['pais']}>
               <Combobox value={pais} onChange={setPais} name="pais" openOn="focus">
                 {paises.map((p) => (
@@ -158,14 +158,7 @@ export function Registro() {
               label={etiquetas['clave']}
               id="clave"
               required
-              description={
-                <>
-                  Mínimo 8 caracteres. Fortaleza:{' '}
-                  <Text as="span" tone={clave ? medidor.tono : 'muted'} weight="semibold">
-                    {clave ? medidor.texto : 'sin escribir'}
-                  </Text>
-                </>
-              }
+              description="Mínimo 8 caracteres."
               error={errores['clave']}
             >
               <PasswordInput
@@ -175,7 +168,14 @@ export function Registro() {
                 onChange={(event) => setClave(event.target.value)}
               />
             </Field>
-            <Faltante id="progressBar" />
+            <Meter
+              label="Fortaleza de la contraseña"
+              value={clave ? medidor.puntos : 0}
+              max={5}
+              valueLabel={clave ? medidor.texto : 'Sin escribir'}
+              tone={clave ? medidor.tono : 'neutral'}
+              size="sm"
+            />
             <Field label={etiquetas['confirmacion']} id="confirmacion" required error={errores['confirmacion']}>
               <PasswordInput name="confirmacion" autoComplete="new-password" />
             </Field>

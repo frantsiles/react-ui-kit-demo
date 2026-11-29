@@ -6,14 +6,13 @@ import {
   CardHeader,
   Checkbox,
   CheckboxGroup,
+  EmptyState,
   Field,
   Grid,
   Heading,
   Inline,
-  Input,
   ListBoxItem,
-  Radio,
-  RadioGroup,
+  RangeSlider,
   SearchInput,
   Select,
   Stack,
@@ -27,22 +26,28 @@ import {
   TableRowHeader,
   Tag,
   Text,
+  ToggleButtonGroup,
+  ToggleButtonGroupItem,
 } from '@frantsiles/components';
+import { IconSearch } from '@frantsiles/icons';
 import { useMemo, useState } from 'react';
 import { colones, productos } from '../demo/datos';
-import { Faltante } from '../demo/faltante';
 import { Pagina } from '../demo/pagina';
 
 const categorias = [...new Set(productos.map((p) => p.categoria))];
+/** Tope del filtro de precio: el producto más caro, redondeado a ₡10.000. */
+const precioTope = Math.ceil(Math.max(...productos.map((p) => p.precio)) / 10_000) * 10_000;
+const sinLimite: [number, number] = [0, precioTope];
+const formatoColones: Intl.NumberFormatOptions = { style: 'currency', currency: 'CRC', currencyDisplay: 'narrowSymbol', maximumFractionDigits: 0 };
 
 export function Busqueda() {
   const [consulta, setConsulta] = useState('');
   const [elegidas, setElegidas] = useState<string[]>([]);
-  const [minimo, setMinimo] = useState('');
-  const [maximo, setMaximo] = useState('');
+  const [precio, setPrecio] = useState<[number, number]>(sinLimite);
   const [soloDisponibles, setSoloDisponibles] = useState(false);
   const [orden, setOrden] = useState<string | null>('relevancia');
-  const [vista, setVista] = useState('tarjetas');
+  const [vista, setVista] = useState<string[]>(['tarjetas']);
+  const [minimo, maximo] = precio;
 
   const resultados = useMemo(() => {
     const texto = consulta.trim().toLowerCase();
@@ -50,8 +55,8 @@ export function Busqueda() {
       (p) =>
         (!texto || p.nombre.toLowerCase().includes(texto)) &&
         (elegidas.length === 0 || elegidas.includes(p.categoria)) &&
-        (!minimo || p.precio >= Number(minimo)) &&
-        (!maximo || p.precio <= Number(maximo)) &&
+        p.precio >= minimo &&
+        p.precio <= maximo &&
         (!soloDisponibles || p.stock > 0),
     );
     if (orden === 'menor') lista.sort((a, b) => a.precio - b.precio);
@@ -61,15 +66,14 @@ export function Busqueda() {
 
   const filtros = [
     ...elegidas.map((c) => ({ texto: c, quitar: () => setElegidas((l) => l.filter((x) => x !== c)) })),
-    ...(minimo ? [{ texto: `Desde ${colones(Number(minimo))}`, quitar: () => setMinimo('') }] : []),
-    ...(maximo ? [{ texto: `Hasta ${colones(Number(maximo))}`, quitar: () => setMaximo('') }] : []),
+    ...(minimo > 0 ? [{ texto: `Desde ${colones(minimo)}`, quitar: () => setPrecio(([, hasta]) => [0, hasta]) }] : []),
+    ...(maximo < precioTope ? [{ texto: `Hasta ${colones(maximo)}`, quitar: () => setPrecio(([desde]) => [desde, precioTope]) }] : []),
     ...(soloDisponibles ? [{ texto: 'Con stock', quitar: () => setSoloDisponibles(false) }] : []),
   ];
 
   const limpiar = () => {
     setElegidas([]);
-    setMinimo('');
-    setMaximo('');
+    setPrecio(sinLimite);
     setSoloDisponibles(false);
   };
 
@@ -95,17 +99,16 @@ export function Busqueda() {
                   <Checkbox key={c} value={c}>{c}</Checkbox>
                 ))}
               </CheckboxGroup>
-              <Stack gap="sm">
-                <Text variant="label" as="span">Precio (₡)</Text>
-                <Grid columns={2} gap="sm">
-                  <Field label="Mínimo" size="sm">
-                    <Input type="number" inputMode="numeric" min={0} step={1000} value={minimo} onChange={(e) => setMinimo(e.target.value)} />
-                  </Field>
-                  <Field label="Máximo" size="sm">
-                    <Input type="number" inputMode="numeric" min={0} step={1000} value={maximo} onChange={(e) => setMaximo(e.target.value)} />
-                  </Field>
-                </Grid>
-              </Stack>
+              <RangeSlider
+                label="Precio"
+                min={0}
+                max={precioTope}
+                step={5000}
+                value={precio}
+                onChange={setPrecio}
+                formatOptions={formatoColones}
+                thumbLabels={['Precio mínimo', 'Precio máximo']}
+              />
               <Switch checked={soloDisponibles} onChange={(e) => setSoloDisponibles(e.target.checked)} size="sm">
                 Solo con stock
               </Switch>
@@ -130,10 +133,10 @@ export function Busqueda() {
                   <ListBoxItem value="mayor">Mayor precio</ListBoxItem>
                 </Select>
               </Field>
-              <RadioGroup label="Vista" value={vista} onChange={setVista} orientation="horizontal" size="sm">
-                <Radio value="tarjetas">Tarjetas</Radio>
-                <Radio value="tabla">Tabla</Radio>
-              </RadioGroup>
+              <ToggleButtonGroup aria-label="Vista" value={vista} onChange={setVista} size="sm">
+                <ToggleButtonGroupItem value="tarjetas">Tarjetas</ToggleButtonGroupItem>
+                <ToggleButtonGroupItem value="tabla">Tabla</ToggleButtonGroupItem>
+              </ToggleButtonGroup>
             </Inline>
           </Inline>
 
@@ -148,18 +151,17 @@ export function Busqueda() {
           )}
 
           {resultados.length === 0 ? (
-            <Card variant="subtle">
-              <CardBody>
-                <Stack gap="sm" align="start">
-                  <Heading level={2} size="sm">No hay productos con esos filtros</Heading>
-                  <Text tone="muted">Prueba con otra búsqueda o quita algún filtro.</Text>
-                  <Button size="sm" variant="outline" onClick={() => { limpiar(); setConsulta(''); }}>
-                    Ver todos los productos
-                  </Button>
-                </Stack>
-              </CardBody>
-            </Card>
-          ) : vista === 'tarjetas' ? (
+            <EmptyState
+              icon={<IconSearch />}
+              title="No hay productos con esos filtros"
+              description="Prueba con otra búsqueda o quita algún filtro."
+              actions={
+                <Button size="sm" variant="outline" onClick={() => { limpiar(); setConsulta(''); }}>
+                  Ver todos los productos
+                </Button>
+              }
+            />
+          ) : vista[0] === 'tarjetas' ? (
             <Grid as="ul" minItemWidth="13rem" gap="md" aria-label="Resultados">
               {resultados.map((p) => (
                 <Card key={p.id} as="li">
@@ -197,9 +199,6 @@ export function Busqueda() {
           )}
         </Stack>
       </div>
-      <Faltante id="slider" />
-      <Faltante id="toggleButtonGroup" />
-      <Faltante id="numberInput" />
     </Pagina>
   );
 }

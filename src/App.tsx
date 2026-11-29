@@ -9,7 +9,7 @@ import {
   SideNavLink,
   Text,
 } from '@frantsiles/components';
-import { IconFile, IconLock, IconTriangleAlert, IconUser } from '@frantsiles/icons';
+import { IconFile, IconHome, IconLock, IconTriangleAlert, IconUser } from '@frantsiles/icons';
 import type { ReactNode } from 'react';
 import { Marca, PreferenciasControles } from './demo/cabecera';
 import { to, useHashRoute } from './demo/router';
@@ -81,7 +81,7 @@ function MenuLateral({ route }: { route: string }) {
   );
   return (
     <SideNav aria-label="Pantallas de la demo">
-      {enlace('/', 'Inicio')}
+      {enlace('/', 'Inicio', <IconHome />)}
       <SideNavGroup label="Formularios" icon={<IconFile />}>
         {enlace('/formularios/registro', 'Registro')}
         {enlace('/formularios/perfil', 'Perfil')}

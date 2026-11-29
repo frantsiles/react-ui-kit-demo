@@ -4,6 +4,7 @@ import {
   Card,
   CardBody,
   CardHeader,
+  EmptyState,
   Grid,
   Heading,
   Inline,
@@ -23,7 +24,6 @@ import {
 import { IconFolder, IconInfo, IconLock } from '@frantsiles/icons';
 import { useEffect, useState } from 'react';
 import { clientes, esperar } from '../demo/datos';
-import { Faltante } from '../demo/faltante';
 import { Pagina } from '../demo/pagina';
 
 type Estado = 'cargando' | 'listo' | 'vacio' | 'error' | 'permiso';
@@ -95,12 +95,14 @@ export function Estados() {
             )}
 
             {estado === 'vacio' && (
-              <Stack gap="sm" align="center" className="py-ui-xl text-center">
-                <IconFolder className="size-8 text-ui-fg-muted" />
-                <Heading level={3} size="sm">Todavía no hay proyectos</Heading>
-                <Text tone="muted">Crea el primero para empezar a organizar el trabajo.</Text>
-                <Button size="sm" onClick={() => toast({ title: 'Proyecto creado', tone: 'success' })}>Crear proyecto</Button>
-              </Stack>
+              <EmptyState
+                size="sm"
+                headingLevel={3}
+                icon={<IconFolder />}
+                title="Todavía no hay proyectos"
+                description="Crea el primero para empezar a organizar el trabajo."
+                actions={<Button size="sm" onClick={() => toast({ title: 'Proyecto creado', tone: 'success' })}>Crear proyecto</Button>}
+              />
             )}
 
             {estado === 'error' && (
@@ -111,16 +113,17 @@ export function Estados() {
             )}
 
             {estado === 'permiso' && (
-              <Stack gap="sm" align="center" className="py-ui-xl text-center">
-                <IconLock className="size-8 text-ui-fg-muted" />
-                <Heading level={3} size="sm">No tienes acceso a esta sección</Heading>
-                <Text tone="muted">Pídele acceso a la persona que administra tu equipo.</Text>
-              </Stack>
+              <EmptyState
+                size="sm"
+                headingLevel={3}
+                icon={<IconLock />}
+                title="No tienes acceso a esta sección"
+                description="Pídele acceso a la persona que administra tu equipo."
+              />
             )}
           </Stack>
         </CardBody>
       </Card>
-      <Faltante id="emptyState" />
 
       <Grid columns={{ base: 1, md: 2 }} gap="lg">
         <Card as="section">

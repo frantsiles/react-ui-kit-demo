@@ -4,16 +4,16 @@ import {
   Button,
   Card,
   CardBody,
-  Checkbox,
-  CheckboxGroup,
   DataGrid,
   DataGridBody,
   DataGridCell,
   DataGridColumn,
   DataGridHeader,
   DataGridRow,
-  DatePicker,
+  DateRangePicker,
+  EmptyState,
   Field,
+  FilterChip,
   Grid,
   IconButton,
   Inline,
@@ -23,14 +23,17 @@ import {
   Pagination,
   SearchInput,
   Stack,
+  Stat,
   Text,
   toast,
+  Toolbar,
+  ToolbarSeparator,
+  type IsoDateRange,
   type SortDescriptor,
 } from '@frantsiles/components';
-import { IconDownload, IconEllipsis, IconPlus, IconTrash } from '@frantsiles/icons';
+import { IconDownload, IconEllipsis, IconPlus, IconSearch, IconTrash } from '@frantsiles/icons';
 import { useMemo, useState } from 'react';
 import { clientes as iniciales, colones, estadoCliente, fecha, type Cliente, type EstadoCliente } from '../demo/datos';
-import { Faltante } from '../demo/faltante';
 import { Pagina } from '../demo/pagina';
 import { navigate } from '../demo/router';
 
@@ -40,8 +43,7 @@ export function Panel() {
   const [clientes, setClientes] = useState(iniciales);
   const [consulta, setConsulta] = useState('');
   const [estados, setEstados] = useState<string[]>([]);
-  const [desde, setDesde] = useState<string | null>(null);
-  const [hasta, setHasta] = useState<string | null>(null);
+  const [alta, setAlta] = useState<IsoDateRange | null>(null);
   const [orden, setOrden] = useState<SortDescriptor>({ column: 'nombre', direction: 'ascending' });
   const [pagina, setPagina] = useState(1);
   const [elegidos, setElegidos] = useState<string[]>([]);
@@ -53,8 +55,7 @@ export function Panel() {
       (c) =>
         (!texto || c.nombre.toLowerCase().includes(texto) || c.correo.includes(texto)) &&
         (estados.length === 0 || estados.includes(c.estado)) &&
-        (!desde || c.alta >= desde) &&
-        (!hasta || c.alta <= hasta),
+        (!alta || (c.alta >= alta.start && c.alta <= alta.end)),
     );
     const campo = orden.column as keyof Cliente;
     lista.sort((a, b) => {
@@ -62,7 +63,7 @@ export function Panel() {
       return orden.direction === 'ascending' ? comparacion : -comparacion;
     });
     return lista;
-  }, [clientes, consulta, estados, desde, hasta, orden]);
+  }, [clientes, consulta, estados, alta, orden]);
 
   const totalPaginas = Math.max(1, Math.ceil(filtrados.length / porPagina));
   const paginaActual = Math.min(pagina, totalPaginas);
@@ -99,30 +100,43 @@ export function Panel() {
       }
     >
       <Grid minItemWidth="14rem" gap="md" as="ul" aria-label="Indicadores">
-        <Indicador etiqueta="Clientes" valor={String(clientes.length)} detalle="en total" />
-        <Indicador etiqueta="Activos" valor={String(activos)} detalle={`${Math.round((activos / clientes.length) * 100)} % del total`} tono="success" />
-        <Indicador etiqueta="Morosos" valor={String(morosos.length)} detalle={`${colones(saldoMoroso)} por cobrar`} tono="danger" />
+        <li><Stat label="Clientes" value={clientes.length} description="En total" /></li>
+        <li>
+          <Stat label="Activos" value={activos} description={`${Math.round((activos / clientes.length) * 100)} % del total`} />
+        </li>
+        <li>
+          <Stat label="Morosos" value={morosos.length} description={`${colones(saldoMoroso)} por cobrar`} />
+        </li>
       </Grid>
-      <Faltante id="statCard" />
 
       <Card variant="subtle">
         <CardBody>
-          <Grid columns={{ base: 1, md: 2, lg: 4 }} gap="md">
+          <Grid columns={{ base: 1, md: 2 }} gap="md">
             <Field label="Buscar" >
               <SearchInput placeholder="Nombre o correo" value={consulta} onChange={(e) => { setConsulta(e.target.value); setPagina(1); }} />
             </Field>
-            <Field label="Alta desde" optional>
-              <DatePicker value={desde} onChange={(v) => { setDesde(v); setPagina(1); }} {...(hasta ? { max: hasta } : {})} />
+            <Field label="Fecha de alta" optional>
+              <DateRangePicker value={alta} onChange={(v) => { setAlta(v); setPagina(1); }} />
             </Field>
-            <Field label="Alta hasta" optional>
-              <DatePicker value={hasta} onChange={(v) => { setHasta(v); setPagina(1); }} {...(desde ? { min: desde } : {})} />
-            </Field>
-            <CheckboxGroup label="Estado" value={estados} onChange={(v) => { setEstados(v); setPagina(1); }} orientation="horizontal" size="sm">
-              {(Object.keys(estadoCliente) as EstadoCliente[]).map((estado) => (
-                <Checkbox key={estado} value={estado}>{estadoCliente[estado].texto}</Checkbox>
-              ))}
-            </CheckboxGroup>
           </Grid>
+          <Stack gap="xs" className="mt-ui-md">
+            <Text id="filtro-estado" variant="label">Estado</Text>
+            <Inline gap="sm" role="group" aria-labelledby="filtro-estado">
+              {(Object.keys(estadoCliente) as EstadoCliente[]).map((estado) => (
+                <FilterChip
+                  key={estado}
+                  pressed={estados.includes(estado)}
+                  onChange={(activo) => {
+                    setEstados((lista) => (activo ? [...lista, estado] : lista.filter((e) => e !== estado)));
+                    setPagina(1);
+                  }}
+                  count={clientes.filter((c) => c.estado === estado).length}
+                >
+                  {estadoCliente[estado].texto}
+                </FilterChip>
+              ))}
+            </Inline>
+          </Stack>
         </CardBody>
       </Card>
 
@@ -132,15 +146,16 @@ export function Panel() {
             {filtrados.length} clientes{elegidos.length > 0 ? ` · ${elegidos.length} seleccionados` : ''}
           </Text>
           {elegidos.length > 0 && (
-            <Inline gap="sm" role="group" aria-label="Acciones de la selección">
+            <Toolbar aria-label="Acciones de la selección">
               <Button size="sm" variant="outline" onClick={() => { toast({ title: `Correo enviado a ${elegidos.length} clientes` }); }}>
                 Enviar correo
               </Button>
               <Button size="sm" variant="outline" tone="danger" startIcon={<IconTrash />} onClick={() => setConfirmar(true)}>
                 Eliminar
               </Button>
+              <ToolbarSeparator />
               <Button size="sm" variant="ghost" onClick={() => setElegidos([])}>Quitar selección</Button>
-            </Inline>
+            </Toolbar>
           )}
         </Inline>
 
@@ -165,10 +180,7 @@ export function Panel() {
           <DataGridBody
             items={visibles}
             emptyState={
-              <Stack gap="xs" align="center" className="py-ui-lg">
-                <Text weight="semibold">Ningún cliente coincide</Text>
-                <Text tone="muted" variant="body-sm">Cambia la búsqueda o los filtros.</Text>
-              </Stack>
+              <EmptyState size="sm" icon={<IconSearch />} title="Ningún cliente coincide" description="Cambia la búsqueda o los filtros." />
             }
           >
             {(c) => (
@@ -213,29 +225,6 @@ export function Panel() {
       >
         Se borran sus datos y su historial. Podrás deshacerlo desde el aviso unos segundos.
       </AlertDialog>
-
-      <Faltante id="toolbar" />
-      <Faltante id="dateRangePicker" />
-      <Faltante id="filterChip" />
     </Pagina>
-  );
-}
-
-function Indicador({ etiqueta, valor, detalle, tono }: {
-  etiqueta: string;
-  valor: string;
-  detalle: string;
-  tono?: 'success' | 'danger';
-}) {
-  return (
-    <Card as="li">
-      <CardBody>
-        <Stack gap="xs">
-          <Text variant="label" tone="muted">{etiqueta}</Text>
-          <p className="text-ui-heading-lg font-ui-semibold">{valor}</p>
-          <Text variant="body-sm" {...(tono ? { tone: tono } : { tone: 'muted' })}>{detalle}</Text>
-        </Stack>
-      </CardBody>
-    </Card>
   );
 }

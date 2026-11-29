@@ -1,6 +1,6 @@
 import { Button, Field, NativeSelect, Popover, PopoverTrigger, Stack } from '@frantsiles/components';
 import { focusRing } from '@frantsiles/core';
-import { IconChevronDown } from '@frantsiles/icons';
+import { IconChevronDown, IconSettings } from '@frantsiles/icons';
 import { usePreferencias, type Idioma, type Tema } from './preferencias';
 import { to } from './router';
 
@@ -24,7 +24,7 @@ export function PreferenciasControles() {
   const { tema, setTema, idioma, setIdioma } = usePreferencias();
   return (
     <PopoverTrigger>
-      <Button size="sm" variant="outline" endIcon={<IconChevronDown />}>
+      <Button size="sm" variant="outline" startIcon={<IconSettings />} endIcon={<IconChevronDown />}>
         Preferencias
       </Button>
       <Popover title="Preferencias" placement="bottom end">
